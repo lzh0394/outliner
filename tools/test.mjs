@@ -284,7 +284,7 @@ try {
     assert.equal(await text(), '父\n  子');
   });
 
-  await test('删除首行内容后回车仍能新建', async () => {
+  await test('删除首行内容后回车不新建，仍可直接输入', async () => {
     await page.evaluate('__outline.setText("第一\\n第二\\n第三")');
     await page.evaluate('__outline.setSelection({ i: 0, off: 0 }, { i: 0, off: 2 })');
     await page.pressBackspace();
@@ -292,7 +292,7 @@ try {
     assert.equal(await page.evaluate("document.querySelectorAll('#editor > .ln').length"), 3);
     await page.pressEnter();
     await sleep(120);
-    assert.equal(await page.evaluate("document.querySelectorAll('#editor > .ln').length"), 4);
+    assert.equal(await page.evaluate("document.querySelectorAll('#editor > .ln').length"), 3);
     await page.insertText('X');
     await sleep(100);
     assert.equal(await text(), 'X\n第二\n第三');
@@ -313,7 +313,7 @@ try {
     assert.equal(await text(), 'X\n第二');
   });
 
-  await test('空文档回车后仍可继续输入', async () => {
+  await test('空文档回车不新建，仍可继续输入', async () => {
     await page.evaluate('__outline.setText("")');
     await page.evaluate('__outline.setSelection({ i: 0, off: 0 }, { i: 0, off: 0 })');
     await page.pressEnter();
@@ -321,7 +321,19 @@ try {
     await page.insertText('a');
     await sleep(100);
     assert.equal(await text(), 'a');
-    assert.equal(await page.evaluate("document.querySelectorAll('#editor > .ln').length"), 2);
+    assert.equal(await page.evaluate("document.querySelectorAll('#editor > .ln').length"), 1);
+  });
+
+  await test('嵌套空行回车只退级，不新增行', async () => {
+    await page.evaluate('__outline.setText("父\\n  子")');
+    await page.evaluate('__outline.setSelection({ i: 1, off: 1 }, { i: 1, off: 1 })');
+    await page.pressEnter();
+    await sleep(100);
+    assert.equal(await page.evaluate("document.querySelectorAll('#editor > .ln').length"), 3);
+    await page.pressEnter();
+    await sleep(120);
+    assert.equal(await page.evaluate("document.querySelectorAll('#editor > .ln').length"), 3);
+    assert.equal(await page.evaluate("document.querySelectorAll('#editor > .ln')[2].dataset.d"), '0');
   });
 
   await test('有子项时回车，新行排在子树之后', async () => {

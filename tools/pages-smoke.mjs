@@ -58,7 +58,7 @@ try {
 
   assert.equal(
     await page.evaluate('document.documentElement.dataset.build'),
-    '2026-12-01 10:10',
+    '2026-12-01 11:05',
     '线上应为最新构建'
   );
   /* 回归：行容器被原生删除吃掉时，空格应恢复空 bullet */

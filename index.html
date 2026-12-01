@@ -562,7 +562,7 @@
      ========================================================= */
   var MAX_DEPTH = 9; /* L1–L10，depth 0 起算 */
   var INDENT = '  ';
-  var BUILD = '2026-12-01 10:10';
+  var BUILD = '2026-12-01 11:05';
 
   function normalizeNewlines(s) {
     return String(s == null ? '' : s).replace(/\r\n?/g, '\n');
@@ -1193,17 +1193,11 @@
     var line = lines[idx];
     if (!line) return;
     if (!line.text) {
+      /* 当前行没有内容：不换行；嵌套空行只退回上一级 */
+      if (line.depth === 0) return;
       beginStructural();
-      if (line.depth > 0) {
-        /* 空行上回车：退回上一级 */
-        line.depth -= 1;
-        commit(lines, { a: { i: idx, off: 0 }, b: { i: idx, off: 0 } });
-      } else {
-        /* 空的第一层项：在下面新建一行，避免回车没反应 */
-        var blankAt = treeEnd(lines, idx);
-        lines.splice(blankAt, 0, { depth: 0, text: '' });
-        commit(lines, { a: { i: blankAt, off: 0 }, b: { i: blankAt, off: 0 } });
-      }
+      line.depth -= 1;
+      commit(lines, { a: { i: idx, off: 0 }, b: { i: idx, off: 0 } });
       return;
     }
     if (off === 0) {
