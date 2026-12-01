@@ -1,0 +1,14 @@
+{
+  "name": "outline-notes",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "手机端纯文本大纲笔记（单文件、零依赖、离线可用）",
+  "scripts": {
+    "start": "node serve.mjs",
+    "test": "node tools/test.mjs",
+    "smoke": "node tools/file-smoke.mjs",
+    "offline": "node tools/offline-smoke.mjs",
+    "icons": "node tools/icons.mjs"
+  }
+}
