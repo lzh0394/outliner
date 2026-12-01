@@ -352,6 +352,67 @@ try {
     assert.equal(await page.evaluate("document.getElementById('editor').dataset.empty"), 'true');
   });
 
+  await test('行容器被原生删除吃掉时，按空格恢复空 bullet', async () => {
+    await page.evaluate(`(() => {
+      const ed = document.getElementById('editor');
+      ed.innerHTML = '';
+      ed.focus();
+    })()`);
+    await sleep(60);
+    await page.key(' ', { code: 'Space', vk: 32, text: ' ' });
+    await sleep(150);
+    assert.equal(await page.evaluate("document.querySelectorAll('#editor > .ln').length"), 1);
+    assert.equal(await page.evaluate("document.querySelectorAll('#editor > .ln')[0].textContent"), '');
+    assert.equal(await page.evaluate("document.getElementById('editor').dataset.empty"), 'true');
+  });
+
+  await test('行容器丢失但文字还在时，按文字重建', async () => {
+    await page.evaluate(`(() => {
+      const ed = document.getElementById('editor');
+      ed.textContent = 'abc';
+      ed.focus();
+      const r = document.createRange();
+      r.selectNodeContents(ed);
+      r.collapse(false);
+      const s = getSelection();
+      s.removeAllRanges();
+      s.addRange(r);
+    })()`);
+    await page.key(' ', { code: 'Space', vk: 32, text: ' ' });
+    await sleep(150);
+    assert.equal(await text(), 'abc');
+    assert.equal(await page.evaluate("document.querySelectorAll('#editor > .ln').length"), 1);
+  });
+
+  await test('行容器丢失后点击正文也能恢复', async () => {
+    await page.evaluate(`(() => {
+      const ed = document.getElementById('editor');
+      ed.innerHTML = '';
+    })()`);
+    const box = await page.evaluate(`(() => {
+      const r = document.getElementById('editor').getBoundingClientRect();
+      return { x: r.left + 90, y: r.top + 24 };
+    })()`);
+    await page.click(box.x, box.y);
+    await sleep(150);
+    assert.equal(await page.evaluate("document.querySelectorAll('#editor > .ln').length"), 1);
+  });
+
+  await test('行容器丢失后回车可恢复并继续输入', async () => {
+    await page.evaluate(`(() => {
+      const ed = document.getElementById('editor');
+      ed.innerHTML = '';
+      ed.focus();
+    })()`);
+    await sleep(60);
+    await page.pressEnter();
+    await sleep(120);
+    await page.insertText('a');
+    await sleep(100);
+    assert.equal(await text(), 'a');
+    assert.equal(await page.evaluate("document.querySelectorAll('#editor > .ln').length"), 1);
+  });
+
   await test('保存完成后不再显示「保存中」', async () => {
     await page.evaluate('__outline.setSelection({ i: 0, off: 1 }, { i: 0, off: 1 })');
     await page.insertText('字');

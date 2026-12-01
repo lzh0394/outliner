@@ -39,6 +39,8 @@ gh api --method POST repos/lzh0394/outliner/pages -f "source[branch]=main" -f "s
 
 注意：GitHub 默认开启邮箱隐私保护，提交作者必须使用 `ID+用户名@users.noreply.github.com`，否则推送会被 `GH007` 拒绝。本项目已在仓库内配置 noreply 邮箱。
 
+设置页底部会显示构建时间，可用来确认主屏幕上的 App 是否已经更新；Service Worker 的缓存版本号变更时会自动清理旧缓存。
+
 ## 怎么用
 
 | 操作 | 效果 |

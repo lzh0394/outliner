@@ -261,7 +261,8 @@
   }
   .fold[aria-expanded="false"] svg { transform: rotate(0deg); }
   .fold:active { background: var(--accent-soft); }
-  #editor[data-empty="true"] .ln:first-child::after {
+  #editor[data-empty="true"] .ln:first-child::after,
+  #editor:focus .ln.is-blank:first-child::after {
     content: "写点什么…";
     position: absolute;
     left: calc(27px + var(--d, 0) * var(--step));
@@ -561,6 +562,7 @@
      ========================================================= */
   var MAX_DEPTH = 9; /* L1–L10，depth 0 起算 */
   var INDENT = '  ';
+  var BUILD = '2026-12-01 10:10';
 
   function normalizeNewlines(s) {
     return String(s == null ? '' : s).replace(/\r\n?/g, '\n');
@@ -855,6 +857,29 @@
     return out;
   }
 
+  function editorHasLines() {
+    var kids = el.editor.children;
+    if (!kids.length) return false;
+    for (var i = 0; i < kids.length; i++) {
+      if (!kids[i].classList || !kids[i].classList.contains('ln')) return false;
+    }
+    return true;
+  }
+
+  /* 原生删除（尤其移动端 Safari）可能把整行 .ln 容器吃掉，
+     只留下光标和裸文本。此时按编辑器里的纯文本重建行结构，
+     否则回车、空格、缩进都会找不到当前行。 */
+  function normalizeEditor(focus) {
+    if (editorHasLines()) return false;
+    var text = (el.editor.innerText || el.editor.textContent || '').replace(/\u00a0/g, ' ');
+    var lines = parseText(text);
+    var info = selInfo();
+    var sel = info || { a: { i: 0, off: 0 }, b: { i: 0, off: 0 } };
+    render(lines, sel, { focus: focus === true || document.activeElement === el.editor });
+    saveSoon();
+    return true;
+  }
+
   /* 原生编辑（例如剪切多行）可能改变行的数量与顺序，
      行上的 data-i 必须重新编号，否则后续结构操作会错位。 */
   function syncLineIndices() {
@@ -900,7 +925,9 @@
       if (!hidden && folded) cut = line.depth;
 
       var div = document.createElement('div');
-      div.className = 'ln' + (hasKids ? ' has-kids' : ' leaf') + (hidden ? ' is-hidden' : '') + (folded ? ' is-folded' : '');
+      div.className = 'ln' + (hasKids ? ' has-kids' : ' leaf') +
+        (hidden ? ' is-hidden' : '') + (folded ? ' is-folded' : '') +
+        (line.text ? '' : ' is-blank');
       div.dataset.i = String(i);
       div.dataset.d = String(line.depth);
       div.style.setProperty('--d', String(line.depth));
@@ -923,6 +950,10 @@
     var only = el.editor.children.length === 1 ? el.editor.children[0] : null;
     el.editor.dataset.empty =
       (only && only.classList.contains('ln') && lineText(only) === '') ? 'true' : 'false';
+    var first = el.editor.children[0];
+    if (first && first.classList && first.classList.contains('ln')) {
+      first.classList.toggle('is-blank', lineText(first) === '');
+    }
   }
 
   function pointIn(lineEl, offset) {
@@ -1663,6 +1694,7 @@
       '</div>' +
       '<div class="setrow"><span class="setlabel">缩进</span><span class="setvalue">2 空格 · L1–L10</span></div>' +
       '<div class="setrow"><span class="setlabel">存储</span><span class="setvalue">仅本机浏览器</span></div>' +
+      '<div class="setrow"><span class="setlabel">版本</span><span class="setvalue">' + BUILD + '</span></div>' +
       '<p class="foot">大纲笔记 · 纯文本<br>回车新建，行首按空格缩进，点圆点折叠。<br>清除浏览器数据会同时清除笔记，重要内容请导出备份。</p>';
     openSheet('设置', html, {
       theme: function (node) {
@@ -1915,6 +1947,12 @@
 
     /* ---- 编辑区：输入与选择 ---- */
     el.editor.addEventListener('beforeinput', function (e) {
+      if (!editorHasLines() && e.inputType === 'insertText' &&
+          (e.data === ' ' || e.data === '\u00a0')) {
+        e.preventDefault();
+        normalizeEditor(true);
+        return;
+      }
       var t = e.inputType || '';
       if (state.composing) return;
       if (t === 'historyUndo') { e.preventDefault(); undo(); return; }
@@ -1969,6 +2007,7 @@
     });
 
     el.editor.addEventListener('input', function () {
+      if (normalizeEditor()) return;
       state.dirty = true;
       syncPlaceholder();
       syncLineIndices();
@@ -1978,6 +2017,12 @@
 
     el.editor.addEventListener('keydown', function (e) {
       if (state.composing || e.isComposing) return;
+      if (!editorHasLines() &&
+          (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar')) {
+        e.preventDefault();
+        normalizeEditor(true);
+        return;
+      }
       var mod = e.metaKey || e.ctrlKey;
       if (mod && !e.altKey && (e.key === 'z' || e.key === 'Z')) {
         e.preventDefault();
@@ -2052,6 +2097,11 @@
     el.editor.addEventListener('drop', function (e) { e.preventDefault(); });
 
     el.editor.addEventListener('pointerdown', function (e) {
+      if (!editorHasLines()) {
+        e.preventDefault();
+        normalizeEditor(true);
+        return;
+      }
       var btn = e.target.closest('.fold');
       if (!btn) return;
       e.preventDefault();
@@ -2103,6 +2153,7 @@
 
     /* ---- 生命周期 ---- */
     el.editor.addEventListener('focusin', function () {
+      if (normalizeEditor(true)) return;
       setTimeout(function () {
         var info = selInfo();
         if (info) scrollToLine(el.editor.children[info.a.i]);
@@ -2146,6 +2197,7 @@
   }
 
   function boot() {
+    document.documentElement.dataset.build = BUILD;
     state.prefs = loadPrefs();
     applyTheme();
     applyFont();

@@ -56,6 +56,26 @@ try {
   );
   console.log('  ✓ 删除首行回车、占位符消失两项回归通过');
 
+  assert.equal(
+    await page.evaluate('document.documentElement.dataset.build'),
+    '2026-12-01 10:10',
+    '线上应为最新构建'
+  );
+  /* 回归：行容器被原生删除吃掉时，空格应恢复空 bullet */
+  await page.evaluate(`(() => {
+    const ed = document.getElementById('editor');
+    ed.innerHTML = '';
+    ed.focus();
+  })()`);
+  await page.key(' ', { code: 'Space', vk: 32, text: ' ' });
+  await sleep(150);
+  assert.equal(
+    await page.evaluate("document.querySelectorAll('#editor > .ln').length"),
+    1,
+    '空格应恢复空 bullet'
+  );
+  console.log('  ✓ 版本号与空 bullet 自愈通过');
+
   await page.waitFor(
     () => page.evaluate('!!(navigator.serviceWorker && navigator.serviceWorker.controller)'),
     20000,
