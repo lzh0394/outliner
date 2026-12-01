@@ -9,6 +9,7 @@
     "test": "node tools/test.mjs",
     "smoke": "node tools/file-smoke.mjs",
     "offline": "node tools/offline-smoke.mjs",
+    "pages": "node tools/pages-smoke.mjs",
     "icons": "node tools/icons.mjs"
   }
 }

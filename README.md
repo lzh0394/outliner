@@ -2,6 +2,8 @@
 
 手机端用的纯文本大纲笔记。单文件、零依赖、离线可用：**你写的每一行就是大纲的一项，缩进用 2 个空格**，没有隐藏数据库，随时导出成 `.txt` / `.md`。
 
+在线版：**https://lzh0394.github.io/outliner/**（源码：https://github.com/lzh0394/outliner）
+
 ![手机端界面](shots/05-light-folded.png)
 
 ## 快速开始
@@ -17,6 +19,25 @@ node serve.mjs          # 或 npm start
 终端会打印局域网地址，例如 `http://192.168.1.8:4173/`，在手机浏览器输入即可。想固定下来就用手机浏览器的「添加到主屏幕」。
 
 **部署**：把整个目录丢到任意静态托管（GitHub Pages、Vercel、Cloudflare Pages 等）。HTTPS 下会自动注册 Service Worker，断网也能打开，并可安装为 PWA。
+
+## GitHub Pages 部署
+
+当前仓库已经启用 Pages：`main` 分支根目录，带 `.nojekyll`，HTTPS 强制开启。重新发布只需推送 `main`：
+
+```bash
+git push origin main
+```
+
+首次从零部署时（本仓库实际使用的命令）：
+
+```bash
+git init -b main
+git add -A && git commit -m "init"
+gh repo create outliner --public --source=. --remote=origin --push
+gh api --method POST repos/lzh0394/outliner/pages -f "source[branch]=main" -f "source[path]=/"
+```
+
+注意：GitHub 默认开启邮箱隐私保护，提交作者必须使用 `ID+用户名@users.noreply.github.com`，否则推送会被 `GH007` 拒绝。本项目已在仓库内配置 noreply 邮箱。
 
 ## 怎么用
 
@@ -68,6 +89,7 @@ node serve.mjs          # 或 npm start
 | `tools/test.mjs` | 手机视口端到端测试 |
 | `tools/file-smoke.mjs` | `file://` 直开冒烟测试 |
 | `tools/offline-smoke.mjs` | Service Worker 断网可用性测试 |
+| `tools/pages-smoke.mjs` | 线上 Pages 的编辑 / SW / 断网验证 |
 | `tools/icons.mjs` | 由 SVG 生成 PNG 图标 |
 
 ## 开发与测试
@@ -77,6 +99,7 @@ node serve.mjs          # 或 npm start
 ```bash
 npm test            # 真实键盘/点击流程 + 截图
 npm run offline     # 安装 Service Worker 后断网重载
+npm run pages       # 验证线上 GitHub Pages（含断网）
 npm run icons       # 重新生成图标
 ```
 
