@@ -612,6 +612,7 @@
       return INDENT.repeat(d) + text;
     });
     if (trimEnd) {
+      while (out.length && out[0].trim() === '') out.shift();
       while (out.length && out[out.length - 1].trim() === '') out.pop();
     }
     return out.join('\n');
@@ -913,8 +914,15 @@
     }
     el.editor.replaceChildren(frag);
     el.scroller.scrollTop = scrollTop;
-    el.editor.dataset.empty = (lines.length === 1 && !lines[0].text) ? 'true' : 'false';
+    syncPlaceholder();
     if (sel) restoreSel(sel, !!opts.focus);
+  }
+
+  /* 占位符要跟着文字实时消失/出现，不能等下一次结构渲染 */
+  function syncPlaceholder() {
+    var only = el.editor.children.length === 1 ? el.editor.children[0] : null;
+    el.editor.dataset.empty =
+      (only && only.classList.contains('ln') && lineText(only) === '') ? 'true' : 'false';
   }
 
   function pointIn(lineEl, offset) {
@@ -1154,18 +1162,33 @@
     var line = lines[idx];
     if (!line) return;
     if (!line.text) {
-      if (line.depth === 0) return;
       beginStructural();
-      line.depth -= 1;
+      if (line.depth > 0) {
+        /* 空行上回车：退回上一级 */
+        line.depth -= 1;
+        commit(lines, { a: { i: idx, off: 0 }, b: { i: idx, off: 0 } });
+      } else {
+        /* 空的第一层项：在下面新建一行，避免回车没反应 */
+        var blankAt = treeEnd(lines, idx);
+        lines.splice(blankAt, 0, { depth: 0, text: '' });
+        commit(lines, { a: { i: blankAt, off: 0 }, b: { i: blankAt, off: 0 } });
+      }
+      return;
+    }
+    if (off === 0) {
+      /* 行首回车：在上方插入一个空项，光标留在新行 */
+      beginStructural();
+      lines.splice(idx, 0, { depth: line.depth, text: '' });
       commit(lines, { a: { i: idx, off: 0 }, b: { i: idx, off: 0 } });
       return;
     }
-    if (off === 0) return;
     beginStructural();
     var right = line.text.slice(off);
     line.text = line.text.slice(0, off);
-    lines.splice(idx + 1, 0, { depth: line.depth, text: right });
-    commit(lines, { a: { i: idx + 1, off: 0 }, b: { i: idx + 1, off: 0 } });
+    /* 有子项时插到整棵子树之后，避免新行把子项收编 */
+    var splitAt = treeEnd(lines, idx);
+    lines.splice(splitAt, 0, { depth: line.depth, text: right });
+    commit(lines, { a: { i: splitAt, off: 0 }, b: { i: splitAt, off: 0 } });
   }
 
   function handleBackspace(i) {
@@ -1947,6 +1970,7 @@
 
     el.editor.addEventListener('input', function () {
       state.dirty = true;
+      syncPlaceholder();
       syncLineIndices();
       saveSoon();
       updateMetaSoon();
@@ -2010,6 +2034,7 @@
     });
     el.editor.addEventListener('compositionend', function () {
       state.composing = false;
+      syncPlaceholder();
       syncLineIndices();
       updateMetaSoon();
     });

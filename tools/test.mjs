@@ -284,6 +284,74 @@ try {
     assert.equal(await text(), '父\n  子');
   });
 
+  await test('删除首行内容后回车仍能新建', async () => {
+    await page.evaluate('__outline.setText("第一\\n第二\\n第三")');
+    await page.evaluate('__outline.setSelection({ i: 0, off: 0 }, { i: 0, off: 2 })');
+    await page.pressBackspace();
+    await sleep(100);
+    assert.equal(await page.evaluate("document.querySelectorAll('#editor > .ln').length"), 3);
+    await page.pressEnter();
+    await sleep(120);
+    assert.equal(await page.evaluate("document.querySelectorAll('#editor > .ln').length"), 4);
+    await page.insertText('X');
+    await sleep(100);
+    assert.equal(await text(), 'X\n第二\n第三');
+  });
+
+  await test('删除整行后光标在行首，回车在上方新建', async () => {
+    await page.evaluate('__outline.setText("第一\\n第二")');
+    await page.evaluate('__outline.setSelection({ i: 0, off: 0 }, { i: 1, off: 0 })');
+    await page.pressBackspace();
+    await sleep(120);
+    assert.equal(await text(), '第二');
+    await page.pressEnter();
+    await sleep(120);
+    assert.equal(await page.evaluate("document.querySelectorAll('#editor > .ln').length"), 2);
+    assert.equal(await page.evaluate("document.querySelectorAll('#editor > .ln')[0].textContent"), '');
+    await page.insertText('X');
+    await sleep(100);
+    assert.equal(await text(), 'X\n第二');
+  });
+
+  await test('空文档回车后仍可继续输入', async () => {
+    await page.evaluate('__outline.setText("")');
+    await page.evaluate('__outline.setSelection({ i: 0, off: 0 }, { i: 0, off: 0 })');
+    await page.pressEnter();
+    await sleep(100);
+    await page.insertText('a');
+    await sleep(100);
+    assert.equal(await text(), 'a');
+    assert.equal(await page.evaluate("document.querySelectorAll('#editor > .ln').length"), 2);
+  });
+
+  await test('有子项时回车，新行排在子树之后', async () => {
+    await page.evaluate('__outline.setText("父\\n  子")');
+    await page.evaluate('__outline.setSelection({ i: 0, off: 1 }, { i: 0, off: 1 })');
+    await page.pressEnter();
+    await sleep(120);
+    assert.equal(await page.evaluate("document.querySelectorAll('#editor > .ln').length"), 3);
+    assert.equal(await page.evaluate("document.querySelectorAll('#editor > .ln')[1].textContent"), '子');
+    assert.equal(await page.evaluate("document.querySelectorAll('#editor > .ln')[1].dataset.d"), '1');
+    assert.equal(await page.evaluate("document.querySelectorAll('#editor > .ln')[2].dataset.d"), '0');
+    await page.insertText('X');
+    await sleep(100);
+    assert.equal(await text(), '父\n  子\nX');
+  });
+
+  await test('占位符随输入即时消失与恢复', async () => {
+    await page.evaluate('__outline.setText("")');
+    await page.evaluate('__outline.setSelection({ i: 0, off: 0 }, { i: 0, off: 0 })');
+    await sleep(60);
+    assert.equal(await page.evaluate("document.getElementById('editor').dataset.empty"), 'true');
+    await page.insertText('a');
+    await sleep(60);
+    assert.equal(await page.evaluate("document.getElementById('editor').dataset.empty"), 'false');
+    await page.evaluate('__outline.setSelection({ i: 0, off: 0 }, { i: 0, off: 1 })');
+    await page.pressBackspace();
+    await sleep(100);
+    assert.equal(await page.evaluate("document.getElementById('editor').dataset.empty"), 'true');
+  });
+
   await test('保存完成后不再显示「保存中」', async () => {
     await page.evaluate('__outline.setSelection({ i: 0, off: 1 }, { i: 0, off: 1 })');
     await page.insertText('字');

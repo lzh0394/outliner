@@ -32,6 +32,30 @@ try {
   assert.equal(await page.evaluate('__outline.title()'), '线上测试');
   console.log('  ✓ 线上可正常输入、缩进、保存');
 
+  /* 回归：删掉首行后回车仍可用 */
+  await page.evaluate('__outline.setText("第一\\n第二")');
+  await page.evaluate('__outline.setSelection({ i: 0, off: 0 }, { i: 1, off: 0 })');
+  await page.pressBackspace();
+  await sleep(150);
+  await page.pressEnter();
+  await sleep(150);
+  assert.equal(
+    await page.evaluate("document.querySelectorAll('#editor > .ln').length"),
+    2,
+    '删除首行后回车应新建一行'
+  );
+  /* 回归：占位符在输入后立即消失 */
+  await page.evaluate('__outline.setText("")');
+  await page.evaluate('__outline.setSelection({ i: 0, off: 0 }, { i: 0, off: 0 })');
+  await page.insertText('a');
+  await sleep(100);
+  assert.equal(
+    await page.evaluate("document.getElementById('editor').dataset.empty"),
+    'false',
+    '输入后占位符应消失'
+  );
+  console.log('  ✓ 删除首行回车、占位符消失两项回归通过');
+
   await page.waitFor(
     () => page.evaluate('!!(navigator.serviceWorker && navigator.serviceWorker.controller)'),
     20000,
