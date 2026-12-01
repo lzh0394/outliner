@@ -58,9 +58,18 @@ try {
 
   assert.equal(
     await page.evaluate('document.documentElement.dataset.build'),
-    '2026-12-01 11:05',
+    '2026-12-01 11:20',
     '线上应为最新构建'
   );
+  await page.evaluate('__outline.openMore()');
+  await sleep(250);
+  assert.equal(
+    await page.evaluate("document.querySelector('#sheetBody .versionrow .setvalue').textContent"),
+    '2026-12-01 11:20',
+    '更多面板最后一行应显示版本号'
+  );
+  await page.evaluate('__outline.closeSheet()');
+  await sleep(300);
   /* 回归：行容器被原生删除吃掉时，空格应恢复空 bullet */
   await page.evaluate(`(() => {
     const ed = document.getElementById('editor');

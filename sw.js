@@ -1,7 +1,7 @@
 /* 离线缓存。
    主文档走网络优先（在线总是拿到最新版，离线回退缓存），
    静态资源走缓存优先。改版时把 VERSION 加一即可清掉旧缓存。 */
-const VERSION = 'outline-v4';
+const VERSION = 'outline-v5';
 const ASSETS = [
   './',
   './index.html',

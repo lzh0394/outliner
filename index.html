@@ -373,6 +373,8 @@
   }
   .row + .row { border-top: 1px solid var(--line); }
   .row.on { background: var(--accent-soft); }
+  .versionrow { justify-content: space-between; }
+  .versionrow .setvalue { font-variant-numeric: tabular-nums; }
   .ficon {
     flex: 0 0 auto;
     width: 34px; height: 34px;
@@ -562,7 +564,7 @@
      ========================================================= */
   var MAX_DEPTH = 9; /* L1–L10，depth 0 起算 */
   var INDENT = '  ';
-  var BUILD = '2026-12-01 11:05';
+  var BUILD = '2026-12-01 11:20';
 
   function normalizeNewlines(s) {
     return String(s == null ? '' : s).replace(/\r\n?/g, '\n');
@@ -1644,6 +1646,8 @@
       actionRow('tidy', 'sparkle', '整理格式', '统一 2 空格缩进、去掉空行') +
       actionRow('settings', 'gear', '设置', '主题、字号') +
       actionRow('clear', 'eraser', '清空本文', '只影响当前笔记') +
+      '<div class="row versionrow"><span class="setlabel">版本</span>' +
+      '<span class="setvalue">' + BUILD + '</span></div>' +
       '</div>';
     openSheet('更多', html, {
       share: function () { shareDoc(); },
